@@ -143,3 +143,4 @@ C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\postman\Authentication.postman_collection.json
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\postman\ProductApi-Auth-Day03.postman_collection.json
