@@ -1,4 +1,4 @@
-# BasicAPI — Tuần 7, Day 01: Authentication cơ bản
+# BasicAPI — Tuần 7: Authentication và JWT
 
 ## Mục tiêu trong ngày
 
@@ -10,7 +10,7 @@ Xây dựng nền tảng xác thực người dùng cho ASP.NET Core Web API, ba
 4. Chặn đăng ký bằng email hoặc username đã tồn tại.
 5. Validate mật khẩu có tối thiểu 6 ký tự.
 
-> Phạm vi Day 01 tập trung vào User, đăng ký, đăng nhập và bảo vệ mật khẩu. JWT hoàn chỉnh chưa thuộc phạm vi chính của ngày này.
+Phần tiếp theo của bài thực hành bổ sung JWT Authentication, cấp `accessToken` khi đăng nhập và endpoint `GET /api/auth/me` đọc thông tin người dùng từ token.
 
 ---
 
@@ -23,6 +23,7 @@ Xây dựng nền tảng xác thực người dùng cho ASP.NET Core Web API, ba
 - Npgsql Entity Framework Core Provider
 - ASP.NET Core Identity `PasswordHasher<TUser>`
 - Swagger/OpenAPI
+- JWT Bearer Authentication
 
 ---
 
@@ -40,13 +41,16 @@ BasicAPI/
 │       ├── LoginDto.cs
 │       ├── AuthResponseDto.cs
 │       └── UserResponseDto.cs
+├── Configuration/
+│   └── JwtSettings.cs
 ├── Models/
 │   └── User.cs
 ├── Repositories/
 │   ├── IUserRepository.cs
 │   └── UserRepository.cs
 ├── Services/
-│   └── AuthService.cs
+│   ├── AuthService.cs
+│   └── JwtTokenService.cs
 └── Migrations/
     └── 20260710020123_AddUser.cs
 ```
@@ -114,14 +118,15 @@ Validation:
 
 ### AuthResponseDto
 
-Phản hồi xác thực gồm:
+Phản hồi đăng nhập gồm:
 
-- `token`: token phản hồi của luồng xác thực.
+- `accessToken`: JWT access token đã được ký bằng HMAC SHA-256.
+- `expiresAt`: thời điểm token hết hạn theo UTC.
 - `user`: thông tin người dùng an toàn để trả về client.
 
 `UserResponseDto` không chứa `PasswordHash`, vì vậy hash mật khẩu không bị trả về qua API.
 
-> Token trong phiên bản Day 01 hiện chỉ là giá trị tạm để hoàn thiện cấu trúc `AuthResponseDto`; chưa phải JWT có chữ ký và chưa được dùng để bảo vệ endpoint. JWT hoàn chỉnh sẽ được triển khai ở bài tiếp theo.
+JWT chứa các claims chính: user id, username, email, role và JWT id. API đăng ký chỉ trả thông tin user; token chỉ được cấp sau khi đăng nhập thành công.
 
 ---
 
@@ -206,6 +211,7 @@ Kết quả:
 - Tạo user mới nếu email và username chưa tồn tại.
 - Hash password trước khi lưu.
 - Không trả `PasswordHash` về client.
+- Không cấp token khi đăng ký; người dùng cần đăng nhập để nhận access token.
 
 ### Đăng nhập
 
@@ -226,7 +232,43 @@ Request body:
 Kết quả:
 
 - `200 OK` nếu username và password chính xác.
+- Response trả `accessToken`, `expiresAt` và thông tin user.
 - `401 Unauthorized` nếu username hoặc password không chính xác.
+
+Response mẫu:
+
+```json
+{
+  "success": true,
+  "message": "Đăng nhập thành công",
+  "data": {
+    "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+    "expiresAt": "2026-07-10T05:00:00Z",
+    "user": {
+      "id": 1,
+      "username": "bao",
+      "email": "bao@example.com",
+      "role": "User"
+    }
+  }
+}
+```
+
+### Lấy thông tin người dùng từ token
+
+```http
+GET /api/auth/me
+Authorization: Bearer {accessToken}
+```
+
+Endpoint này được bảo vệ bởi `Authorize`. JWT Bearer middleware sẽ kiểm tra chữ ký, issuer, audience và thời hạn token trước khi controller được chạy.
+
+Kết quả:
+
+- `200 OK` và thông tin user nếu token hợp lệ.
+- `401 Unauthorized` nếu thiếu token, token sai chữ ký hoặc đã hết hạn.
+
+Thông tin user được đọc trực tiếp từ claims trong token, không cần client gửi lại id, username, email hoặc role.
 
 ---
 
@@ -242,7 +284,25 @@ Cập nhật connection string PostgreSQL trong `appsettings.json`:
 }
 ```
 
-Không nên commit mật khẩu database thật lên repository công khai. Với môi trường thực tế, nên sử dụng User Secrets hoặc biến môi trường.
+Cấu hình JWT trong `appsettings.json`:
+
+```json
+{
+  "Jwt": {
+    "Key": "your-secret-key-at-least-32-characters",
+    "Issuer": "BasicAPI",
+    "Audience": "BasicAPI.Client",
+    "ExpireMinutes": 60
+  }
+}
+```
+
+- `Key`: khóa bí mật dùng ký và kiểm tra chữ ký token; phải có ít nhất 32 ký tự.
+- `Issuer`: hệ thống phát hành token.
+- `Audience`: client được phép sử dụng token.
+- `ExpireMinutes`: thời gian sống của access token.
+
+Không nên commit mật khẩu database hoặc JWT key thật lên repository công khai. Với môi trường thực tế, nên sử dụng User Secrets hoặc biến môi trường.
 
 ---
 
@@ -300,7 +360,7 @@ Sau khi chạy, mở Swagger theo URL được hiển thị trong terminal.
 | 2 | Có trường FullName đúng theo đề bài | TODO | Hiện project đang sử dụng Username; có thể bổ sung FullName để bám sát tuyệt đối đề bài |
 | 3 | Tạo RegisterDto | PASS | Có validation bắt buộc, email và mật khẩu |
 | 4 | Tạo LoginDto | PASS | Có validation username và mật khẩu |
-| 5 | Tạo AuthResponseDto | PASS | Trả token và thông tin user an toàn |
+| 5 | Tạo AuthResponseDto | PASS | Trả accessToken, expiresAt và thông tin user an toàn |
 | 6 | Hash password | PASS | Sử dụng `PasswordHasher<User>` |
 | 7 | Không lưu plain password | PASS | Database chỉ lưu PasswordHash |
 | 8 | Chặn email trùng | PASS | Kiểm tra trước khi tạo user |
@@ -308,7 +368,11 @@ Sau khi chạy, mở Swagger theo URL được hiển thị trong terminal.
 | 10 | Password tối thiểu 6 ký tự | PASS | Sử dụng `MinLength(6)` |
 | 11 | User migration chạy được | PASS | Có migration `AddUser` |
 | 12 | Project build thành công | PASS | Không còn lỗi biên dịch của chức năng Auth Day 01 |
-| 13 | JWT thật | NOT IN SCOPE | Token hiện tại chỉ là placeholder, triển khai ở bài tiếp theo |
+| 13 | POST /api/auth/register | PASS | Tạo tài khoản và trả thông tin user |
+| 14 | POST /api/auth/login trả accessToken | PASS | Trả JWT access token khi mật khẩu đúng |
+| 15 | Cấu hình JWT authentication | PASS | Kiểm tra issuer, audience, signing key và lifetime |
+| 16 | GET /api/auth/me | PASS | Dùng Authorize và đọc user từ claims |
+| 17 | Swagger Bearer authentication | PASS | Có nút Authorize để nhập JWT |
 
 ---
 
@@ -316,11 +380,13 @@ Sau khi chạy, mở Swagger theo URL được hiển thị trong terminal.
 
 - User entity và User migration.
 - `RegisterDto`, `LoginDto`, `AuthResponseDto`, `UserResponseDto`.
-- API đăng ký và đăng nhập cơ bản.
+- API đăng ký, đăng nhập và lấy thông tin user hiện tại.
 - Hash và verify password bằng `PasswordHasher<User>`.
 - Chặn email và username trùng.
 - Validate password tối thiểu 6 ký tự.
 - Không lưu plain password.
+- JWT access token được ký và có thời hạn.
+- Endpoint `/api/auth/me` được bảo vệ bằng JWT Bearer Authentication.
 
 ## Commit
 

@@ -134,3 +134,11 @@ C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\BasicAPI.genruntimeconfig.cache
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\ref\BasicAPI.dll
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\BasicAPI.sourcelink.json
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll

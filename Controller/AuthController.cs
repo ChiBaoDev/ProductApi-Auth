@@ -1,6 +1,8 @@
+using System.Security.Claims;
 using BasicAPI.Common;
 using BasicAPI.Dtos.Auth;
 using BasicAPI.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BasicAPI.Controllers;
@@ -21,10 +23,10 @@ public class AuthController : ControllerBase
     {
         var result = await _service.RegisterAsync(dto);
 
-        return Ok(new ApiResponse<AuthResponseDto>
+        return Ok(new ApiResponse<UserResponseDto>
         {
             Success = true,
-            Message = "User registered successfully",
+            Message = "Đăng ký tài khoản thành công",
             Data = result
         });
     }
@@ -47,8 +49,40 @@ public class AuthController : ControllerBase
         return Ok(new ApiResponse<AuthResponseDto>
         {
             Success = true,
-            Message = "User logged in successfully",
+            Message = "Đăng nhập thành công",
             Data = result
+        });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public IActionResult Me()
+    {
+        var idValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(idValue, out var userId))
+        {
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Token không chứa thông tin người dùng hợp lệ",
+                Data = null
+            });
+        }
+
+        var user = new UserResponseDto
+        {
+            Id = userId,
+            Username = User.FindFirstValue(ClaimTypes.Name) ?? string.Empty,
+            Email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
+            Role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty
+        };
+
+        return Ok(new ApiResponse<UserResponseDto>
+        {
+            Success = true,
+            Message = "Lấy thông tin người dùng thành công",
+            Data = user
         });
     }
 }

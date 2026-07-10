@@ -1,8 +1,10 @@
-namespace BasicAPI.Dtos.Auth
+namespace BasicAPI.Dtos.Auth;
+
+public class AuthResponseDto
 {
-    public class AuthResponseDto
-    {
-        public string Token { get; set; } = string.Empty;
-        public UserResponseDto User { get; set; } = new UserResponseDto();
-    }
+    public string AccessToken { get; set; } = string.Empty;
+
+    public DateTime ExpiresAt { get; set; }
+
+    public UserResponseDto User { get; set; } = new();
 }

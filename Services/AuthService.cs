@@ -9,14 +9,16 @@ namespace BasicAPI.Services;
 public class AuthService
 {
     private readonly IUserRepository _userRepository;
+    private readonly JwtTokenService _jwtTokenService;
     private readonly PasswordHasher<User> _passwordHasher = new();
 
-    public AuthService(IUserRepository userRepository)
+    public AuthService(IUserRepository userRepository, JwtTokenService jwtTokenService)
     {
         _userRepository = userRepository;
+        _jwtTokenService = jwtTokenService;
     }
 
-    public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
+    public async Task<UserResponseDto> RegisterAsync(RegisterDto dto)
     {
         if (await _userRepository.ExistsByEmailAsync(dto.Email))
         {
@@ -39,7 +41,7 @@ public class AuthService
         user.PasswordHash = _passwordHasher.HashPassword(user, dto.Password);
         await _userRepository.CreateAsync(user);
 
-        return CreateAuthResponse(user);
+        return MapUser(user);
     }
 
     public async Task<AuthResponseDto?> LoginAsync(LoginDto dto)
@@ -61,22 +63,24 @@ public class AuthService
             return null;
         }
 
-        return CreateAuthResponse(user);
-    }
+        var (accessToken, expiresAt) = _jwtTokenService.GenerateToken(user);
 
-    private static AuthResponseDto CreateAuthResponse(User user)
-    {
         return new AuthResponseDto
         {
-            // Token tạm để API hoạt động; nên thay bằng JWT khi cấu hình authentication.
-            Token = Convert.ToBase64String(Guid.NewGuid().ToByteArray()),
-            User = new UserResponseDto
-            {
-                Id = user.Id,
-                Email = user.Email,
-                Username = user.Username,
-                Role = user.Role
-            }
+            AccessToken = accessToken,
+            ExpiresAt = expiresAt,
+            User = MapUser(user)
+        };
+    }
+
+    private static UserResponseDto MapUser(User user)
+    {
+        return new UserResponseDto
+        {
+            Id = user.Id,
+            Email = user.Email,
+            Username = user.Username,
+            Role = user.Role
         };
     }
 }
