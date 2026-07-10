@@ -1,4 +1,4 @@
-# BasicAPI — Tuần 7: Authentication và JWT
+# BasicAPI — Tuần 7, Day 03: JWT Authorization và phân quyền theo Role
 
 ## Mục tiêu trong ngày
 
@@ -352,7 +352,40 @@ Sau khi chạy, mở Swagger theo URL được hiển thị trong terminal.
 
 ---
 
-## Checklist Day 01
+## Bảng phân quyền
+
+Hệ thống sử dụng JWT Bearer Authentication và role claim để phân quyền. Tài khoản đăng ký công khai mặc định có role `User`; role `Staff` và `Admin` phải được quản trị viên cấp.
+
+| API | Public/không token | User | Staff | Admin |
+| --- | --- | --- | --- | --- |
+| `POST /api/auth/register` | Cho phép | Cho phép | Cho phép | Cho phép |
+| `POST /api/auth/login` | Cho phép | Cho phép | Cho phép | Cho phép |
+| `GET /api/auth/me` | `401 Unauthorized` | Cho phép | Cho phép | Cho phép |
+| `GET /api/products` | Cho phép | Cho phép | Cho phép | Cho phép |
+| `GET /api/products/{id}` | Cho phép | Cho phép | Cho phép | Cho phép |
+| `POST /api/products` | `401 Unauthorized` | `403 Forbidden` | Cho phép | Cho phép |
+| `PUT /api/products/{id}` | `401 Unauthorized` | `403 Forbidden` | Cho phép | Cho phép |
+| `DELETE /api/products/{id}` | `401 Unauthorized` | `403 Forbidden` | `403 Forbidden` | Cho phép |
+| `PATCH /api/products/{id}/restore` | `401 Unauthorized` | Cho phép | Cho phép | Cho phép |
+| `GET /api/users` | `401 Unauthorized` | `403 Forbidden` | `403 Forbidden` | Cho phép |
+
+### Ý nghĩa trạng thái phân quyền
+
+- `401 Unauthorized`: request không có JWT, JWT không hợp lệ hoặc JWT đã hết hạn.
+- `403 Forbidden`: JWT hợp lệ và server xác định được user, nhưng role không đủ quyền.
+- `Cho phép`: request được chuyển vào controller để tiếp tục xử lý nghiệp vụ.
+
+### Quy tắc nghiệp vụ
+
+- Khách chưa đăng nhập được xem danh sách và chi tiết Product.
+- `User` là người dùng thông thường, không được tạo, sửa hoặc xóa Product.
+- `Staff` được tạo và cập nhật Product nhưng không được xóa Product hoặc xem danh sách Users.
+- `Admin` có toàn quyền quản lý Product và được xem danh sách Users.
+- Đăng ký công khai luôn tạo role `User`, không cho client tự chọn `Staff` hoặc `Admin`.
+
+---
+
+## Checklist Tuần 7 — Day 03
 
 | # | Hạng mục | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
@@ -367,12 +400,17 @@ Sau khi chạy, mở Swagger theo URL được hiển thị trong terminal.
 | 9 | Chặn username trùng | PASS | Kiểm tra trước khi tạo user |
 | 10 | Password tối thiểu 6 ký tự | PASS | Sử dụng `MinLength(6)` |
 | 11 | User migration chạy được | PASS | Có migration `AddUser` |
-| 12 | Project build thành công | PASS | Không còn lỗi biên dịch của chức năng Auth Day 01 |
+| 12 | Project build thành công | PASS | Không còn lỗi biên dịch của chức năng Auth Day 03 |
 | 13 | POST /api/auth/register | PASS | Tạo tài khoản và trả thông tin user |
 | 14 | POST /api/auth/login trả accessToken | PASS | Trả JWT access token khi mật khẩu đúng |
 | 15 | Cấu hình JWT authentication | PASS | Kiểm tra issuer, audience, signing key và lifetime |
 | 16 | GET /api/auth/me | PASS | Dùng Authorize và đọc user từ claims |
 | 17 | Swagger Bearer authentication | PASS | Có nút Authorize để nhập JWT |
+| 18 | GET Products public | PASS | Không yêu cầu JWT |
+| 19 | POST/PUT Product cho Admin hoặc Staff | PASS | Role User nhận 403 |
+| 20 | DELETE Product chỉ Admin | PASS | User và Staff nhận 403 |
+| 21 | GET /api/users chỉ Admin | PASS | Không trả PasswordHash |
+| 22 | Bảng phân quyền trong README | PASS | Có ma trận Public, User, Staff và Admin |
 
 ---
 
@@ -391,5 +429,5 @@ Sau khi chạy, mở Swagger theo URL được hiển thị trong terminal.
 ## Commit
 
 ```text
-Auth-Day01
+Auth-Day03
 ```
