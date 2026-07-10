@@ -1,0 +1,262 @@
+{
+  "info": {
+    "_postman_id": "6a4daa89-b0b3-47f9-92c3-097382359063",
+    "name": "Advanced API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "42348555"
+  },
+  "item": [
+    {
+      "name": "getall",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"string\",\r\n  \"price\": 0.01,\r\n  \"categoryId\": 1\r\n}"
+        },
+        "url": {
+          "raw": "http://localhost:5105/api/Products",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "Products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "page1pagesize5",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5105/api/products?page=1&pageSize=5",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "pageSize",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "page2pagesize5",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5105/api/products?page=2&pageSize=5",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "pageSize",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "category",
+      "protocolProfileBehavior": {
+        "disableBodyPruning": true
+      },
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"name\": \"string\",\r\n  \"price\": 0.01,\r\n  \"categoryId\": 1\r\n}"
+        },
+        "url": {
+          "raw": "http://localhost:5105/api/products?search=Đồ uống",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "Đồ uống"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "categoryid",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5105/api/products?categoryId=1",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "categoryId",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "asc",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5105/api/products?sortBy=price&sortOrder=asc",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "sortBy",
+              "value": "price"
+            },
+            {
+              "key": "sortOrder",
+              "value": "asc"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "desc",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5105/api/products?sortBy=price&sortOrder=Desc",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "sortBy",
+              "value": "price"
+            },
+            {
+              "key": "sortOrder",
+              "value": "Desc"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "tonghop",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5105/api/products?search=Nước&categoryId=1&page=1&pageSize=5&sortBy=price&sortOrder=desc",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5105",
+          "path": [
+            "api",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "Nước"
+            },
+            {
+              "key": "categoryId",
+              "value": "1"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "pageSize",
+              "value": "5"
+            },
+            {
+              "key": "sortBy",
+              "value": "price"
+            },
+            {
+              "key": "sortOrder",
+              "value": "desc"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
