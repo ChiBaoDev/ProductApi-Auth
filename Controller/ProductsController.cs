@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using BasicAPI.Dtos;
 using BasicAPI.Services;
@@ -14,6 +15,7 @@ public class ProductsController : ControllerBase
     {
         _service = service;
     }
+    [AllowAnonymous]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -26,6 +28,7 @@ public class ProductsController : ControllerBase
             Data = result
         });
     }
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create(ProductCreateDto dto)
     {
@@ -41,8 +44,9 @@ public class ProductsController : ControllerBase
                     Data = result
                 });
     }
+    [AllowAnonymous]
     [HttpGet]
-    public async Task<IActionResult> GetAll( [FromQuery] ProductQueryDto query)
+    public async Task<IActionResult> GetAll([FromQuery] ProductQueryDto query)
     {
         var result = await _service.GetAllAsync(query);
 
@@ -53,6 +57,7 @@ public class ProductsController : ControllerBase
             Data = result
         });
     }
+    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, ProductUpdateDto dto)
     {
@@ -70,6 +75,7 @@ public class ProductsController : ControllerBase
             });
     }
 
+    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -83,6 +89,7 @@ public class ProductsController : ControllerBase
         });
     }
 
+    [Authorize]
     [HttpPatch("{id}/restore")]
     public async Task<IActionResult> Restore(int id)
     {
