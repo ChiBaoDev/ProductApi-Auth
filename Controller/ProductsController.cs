@@ -28,7 +28,7 @@ public class ProductsController : ControllerBase
             Data = result
         });
     }
-    [Authorize]
+    [Authorize(Roles = "Admin,Staff")]
     [HttpPost]
     public async Task<IActionResult> Create(ProductCreateDto dto)
     {
@@ -57,7 +57,7 @@ public class ProductsController : ControllerBase
             Data = result
         });
     }
-    [Authorize]
+    [Authorize(Roles = "Admin,Staff")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, ProductUpdateDto dto)
     {
@@ -75,7 +75,7 @@ public class ProductsController : ControllerBase
             });
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
