@@ -133,3 +133,4 @@ C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\BasicAPI.pdb
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\BasicAPI.genruntimeconfig.cache
 C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\ref\BasicAPI.dll
+C:\Users\Bao\OneDrive\Máy tính\VietProDev_NET_ROADMAP\Project\ProductApi-Auth\BasicAPI\obj\Debug\net9.0\BasicAPI.sourcelink.json

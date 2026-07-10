@@ -21,10 +21,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Add repository
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
 
 // Add service
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<CategoryService>();
+builder.Services.AddScoped<AuthService>();
 
 // add controllers
 builder.Services.AddControllers();
