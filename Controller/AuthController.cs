@@ -53,6 +53,53 @@ public class AuthController : ControllerBase
             Data = result
         });
     }
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh(RefreshRequestDto dto)
+    {
+        var result = await _service.RefreshTokenAsync(dto);
+
+        if (result == null)
+        {
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Refresh token không hợp lệ hoặc đã hết hạn",
+                Data = null
+            });
+        }
+
+        return Ok(new ApiResponse<AuthResponseDto>
+        {
+            Success = true,
+            Message = "Làm mới token thành công",
+            Data = result
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(RefreshRequestDto dto)
+    {
+        var revoked = await _service.LogoutAsync(dto);
+
+        if (!revoked)
+        {
+            return Unauthorized(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Refresh token không hợp lệ, đã hết hạn hoặc đã bị thu hồi",
+                Data = null
+            });
+        }
+
+        return Ok(new ApiResponse<object>
+        {
+            Success = true,
+            Message = "Đăng xuất thành công, refresh token đã bị thu hồi",
+            Data = null
+        });
+    }
 
     [Authorize]
     [HttpGet("me")]

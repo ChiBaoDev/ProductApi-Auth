@@ -5,7 +5,7 @@ using BasicAPI.Configuration;
 using BasicAPI.Models;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-
+using System.Security.Cryptography;
 namespace BasicAPI.Services;
 
 public class JwtTokenService
@@ -42,5 +42,12 @@ public class JwtTokenService
             signingCredentials: credentials);
 
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
+    }
+
+    public (string RefreshToken, DateTime ExpiresAt) GenerateRefreshToken()
+    {
+        var expiresAt = DateTime.UtcNow.AddDays(_settings.RefreshTokenExpireDays);
+        var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        return (refreshToken, expiresAt);
     }
 }

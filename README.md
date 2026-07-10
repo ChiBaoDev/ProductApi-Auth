@@ -39,20 +39,25 @@ BasicAPI/
 │   └── Auth/
 │       ├── RegisterDto.cs
 │       ├── LoginDto.cs
+│       ├── RefreshRequestDto.cs
 │       ├── AuthResponseDto.cs
 │       └── UserResponseDto.cs
 ├── Configuration/
 │   └── JwtSettings.cs
 ├── Models/
-│   └── User.cs
+│   ├── User.cs
+│   └── RefreshToken.cs
 ├── Repositories/
 │   ├── IUserRepository.cs
-│   └── UserRepository.cs
+│   ├── UserRepository.cs
+│   ├── IRefreshTokenRepository.cs
+│   └── RefreshTokenRepository.cs
 ├── Services/
 │   ├── AuthService.cs
 │   └── JwtTokenService.cs
 └── Migrations/
-    └── 20260710020123_AddUser.cs
+    ├── 20260710020123_AddUser.cs
+    └── 20260710044716_AddRefreshToken.cs
 ```
 
 ---
@@ -70,10 +75,41 @@ User entity hiện có các trường:
 | `Role` | `string` | Vai trò người dùng, mặc định là `User` |
 | `CreatedAt` | `DateTime` | Thời điểm tạo tài khoản |
 | `UpdatedAt` | `DateTime` | Thời điểm cập nhật gần nhất |
+| `RefreshTokens` | `ICollection<RefreshToken>` | Danh sách refresh token thuộc về user |
 
 ### Lưu ý so với đề bài
 
 Đề bài yêu cầu trường `FullName`. Project hiện đang sử dụng `Username` để phục vụ đăng nhập và kiểm tra trùng tên. Nếu cần bám sát tuyệt đối cấu trúc đề bài, có thể bổ sung `FullName` ở ngày tiếp theo và vẫn giữ `Username` làm thông tin đăng nhập.
+
+### RefreshToken entity
+
+Project đã bổ sung `RefreshToken` entity để chuẩn bị cho luồng cấp lại access token khi access token hết hạn.
+
+| Trường | Kiểu dữ liệu | Mô tả |
+| --- | --- | --- |
+| `Id` | `int` | Khóa chính |
+| `TokenHash` | `string` | Bản hash của refresh token, không lưu token thô |
+| `ExpiresAt` | `DateTime` | Thời điểm refresh token hết hạn |
+| `CreatedAt` | `DateTime` | Thời điểm tạo refresh token |
+| `RevokedAt` | `DateTime?` | Thời điểm token bị thu hồi, nếu có |
+| `ReplacedByTokenHash` | `string?` | Hash của refresh token mới thay thế token cũ |
+| `UserId` | `int` | Khóa ngoại trỏ đến user sở hữu token |
+| `User` | `User` | Navigation property đến user |
+| `IsExpired` | `bool` | Computed property kiểm tra token đã hết hạn chưa |
+| `IsRevoked` | `bool` | Computed property kiểm tra token đã bị thu hồi chưa |
+| `IsActive` | `bool` | Computed property kiểm tra token còn hiệu lực không |
+
+Refresh token được thiết kế theo hướng an toàn: database lưu `TokenHash` thay vì lưu refresh token dạng thô. Nếu database bị lộ, attacker không thể dùng trực tiếp giá trị trong bảng để gọi API refresh token.
+
+Quan hệ dữ liệu hiện tại:
+
+```text
+User 1 -- n RefreshToken
+```
+
+`AppDbContext` đã có `DbSet<RefreshToken>`, unique index cho `TokenHash`, index theo `UserId` và `ExpiresAt`, đồng thời cấu hình cascade delete khi user bị xóa.
+
+Project đã có migration `AddRefreshToken` để sinh bảng `RefreshTokens`. Sau khi clone hoặc đổi database mới, cần chạy `dotnet ef database update --project .\BasicAPI\BasicAPI.csproj` để áp dụng migration vào PostgreSQL.
 
 ---
 
@@ -118,10 +154,12 @@ Validation:
 
 ### AuthResponseDto
 
-Phản hồi đăng nhập gồm:
+Phản hồi đăng nhập và refresh token gồm:
 
 - `accessToken`: JWT access token đã được ký bằng HMAC SHA-256.
-- `expiresAt`: thời điểm token hết hạn theo UTC.
+- `expiresAt`: thời điểm access token hết hạn theo UTC.
+- `refreshToken`: token dài hạn dùng gọi `POST /api/auth/refresh` khi access token hết hạn.
+- `refreshTokenExpiresAt`: thời điểm refresh token hết hạn theo UTC.
 - `user`: thông tin người dùng an toàn để trả về client.
 
 `UserResponseDto` không chứa `PasswordHash`, vì vậy hash mật khẩu không bị trả về qua API.
@@ -232,7 +270,8 @@ Request body:
 Kết quả:
 
 - `200 OK` nếu username và password chính xác.
-- Response trả `accessToken`, `expiresAt` và thông tin user.
+- Response trả `accessToken`, `expiresAt`, `refreshToken`, `refreshTokenExpiresAt` và thông tin user.
+- Server lưu bản hash của refresh token vào bảng `RefreshTokens`, không lưu refresh token thô.
 - `401 Unauthorized` nếu username hoặc password không chính xác.
 
 Response mẫu:
@@ -244,6 +283,8 @@ Response mẫu:
   "data": {
     "accessToken": "eyJhbGciOiJIUzI1NiIs...",
     "expiresAt": "2026-07-10T05:00:00Z",
+    "refreshToken": "gR2...base64...",
+    "refreshTokenExpiresAt": "2026-07-17T05:00:00Z",
     "user": {
       "id": 1,
       "username": "bao",
@@ -253,6 +294,78 @@ Response mẫu:
   }
 }
 ```
+
+### Làm mới token
+
+```http
+POST /api/auth/refresh
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "refreshToken": "gR2...base64..."
+}
+```
+
+Endpoint này không dùng `[Authorize]` vì access token có thể đã hết hạn. Server sẽ hash refresh token client gửi lên, tìm trong bảng `RefreshTokens`, kiểm tra token còn active hay không, sau đó cấp cặp token mới.
+
+Kết quả:
+
+- `200 OK` nếu refresh token còn hiệu lực.
+- Trả `accessToken` mới và `refreshToken` mới.
+- Refresh token cũ bị thu hồi bằng `RevokedAt` và lưu hash token mới vào `ReplacedByTokenHash`.
+- `401 Unauthorized` nếu refresh token sai, đã hết hạn hoặc đã bị thu hồi.
+
+Mini challenge chống dùng lại refresh token đã revoke:
+
+1. Client gọi `POST /api/auth/refresh` bằng refresh token A.
+2. Server kiểm tra A còn active, sau đó set `RevokedAt` cho A và tạo refresh token B.
+3. Nếu client hoặc attacker tiếp tục gọi lại `POST /api/auth/refresh` bằng token A, server thấy A đã có `RevokedAt` nên trả `401 Unauthorized`.
+4. Chỉ refresh token B mới được dùng cho lần refresh tiếp theo.
+
+Luồng test nhanh trên Postman:
+
+1. Gọi `POST /api/auth/login`.
+2. Lưu `data.accessToken` vào biến `accessToken`.
+3. Lưu `data.refreshToken` vào biến `refreshToken`.
+4. Gọi `POST /api/auth/refresh` với body `{ "refreshToken": "{{refreshToken}}" }`.
+5. Cập nhật lại cả hai biến bằng response mới.
+6. Gọi lại `POST /api/auth/refresh` bằng refresh token cũ ở bước 3 để kiểm tra server trả `401 Unauthorized`.
+
+### Đăng xuất và revoke refresh token
+
+```http
+POST /api/auth/logout
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "refreshToken": "gR2...base64..."
+}
+```
+
+Endpoint này nhận refresh token hiện tại của client, hash token rồi tìm trong bảng `RefreshTokens`.
+
+Kết quả:
+
+- `200 OK` nếu refresh token còn active và revoke thành công.
+- Server set `RevokedAt` cho refresh token, làm token không còn active.
+- Sau khi logout, dùng lại refresh token đó để gọi `POST /api/auth/refresh` sẽ nhận `401 Unauthorized`.
+- `401 Unauthorized` nếu refresh token sai, hết hạn hoặc đã bị revoke trước đó.
+
+Ví dụ cụ thể:
+
+1. Login nhận `refreshToken = A`.
+2. Gọi `POST /api/auth/logout` với body `{ "refreshToken": "A" }`.
+3. Server cập nhật bản ghi của A: `RevokedAt = thời điểm hiện tại`.
+4. Gọi `POST /api/auth/refresh` lại bằng A.
+5. Server kiểm tra A đã bị revoke nên trả `401 Unauthorized` và không cấp token mới.
 
 ### Lấy thông tin người dùng từ token
 
@@ -292,7 +405,8 @@ Cấu hình JWT trong `appsettings.json`:
     "Key": "your-secret-key-at-least-32-characters",
     "Issuer": "BasicAPI",
     "Audience": "BasicAPI.Client",
-    "ExpireMinutes": 60
+    "ExpireMinutes": 60,
+    "RefreshTokenExpireDays": 7
   }
 }
 ```
@@ -301,17 +415,19 @@ Cấu hình JWT trong `appsettings.json`:
 - `Issuer`: hệ thống phát hành token.
 - `Audience`: client được phép sử dụng token.
 - `ExpireMinutes`: thời gian sống của access token.
+- `RefreshTokenExpireDays`: thời gian sống của refresh token.
 
 Không nên commit mật khẩu database hoặc JWT key thật lên repository công khai. Với môi trường thực tế, nên sử dụng User Secrets hoặc biến môi trường.
 
 ---
 
-## Chạy User migration
+## Chạy migration
 
-Project đã có migration tạo User:
+Project đã có migration tạo User và RefreshToken:
 
 ```text
 20260710020123_AddUser
+20260710044716_AddRefreshToken
 ```
 
 Áp dụng migration vào database:
@@ -320,10 +436,10 @@ Project đã có migration tạo User:
 dotnet ef database update --project .\BasicAPI\BasicAPI.csproj
 ```
 
-Nếu cần tạo migration mới sau khi thay đổi User entity:
+Nếu cần tạo migration mới sau khi thay đổi entity:
 
 ```powershell
-dotnet ef migrations add UpdateUser --project .\BasicAPI\BasicAPI.csproj
+dotnet ef migrations add TenMigrationMoi --project .\BasicAPI\BasicAPI.csproj
 ```
 
 ---
@@ -360,6 +476,8 @@ Hệ thống sử dụng JWT Bearer Authentication và role claim để phân qu
 | --- | --- | --- | --- | --- |
 | `POST /api/auth/register` | Cho phép | Cho phép | Cho phép | Cho phép |
 | `POST /api/auth/login` | Cho phép | Cho phép | Cho phép | Cho phép |
+| `POST /api/auth/refresh` | Cho phép nếu refresh token hợp lệ | Cho phép | Cho phép | Cho phép |
+| `POST /api/auth/logout` | Cho phép nếu refresh token hợp lệ | Cho phép | Cho phép | Cho phép |
 | `GET /api/auth/me` | `401 Unauthorized` | Cho phép | Cho phép | Cho phép |
 | `GET /api/products` | Cho phép | Cho phép | Cho phép | Cho phép |
 | `GET /api/products/{id}` | Cho phép | Cho phép | Cho phép | Cho phép |
@@ -382,6 +500,24 @@ Hệ thống sử dụng JWT Bearer Authentication và role claim để phân qu
 - `Staff` được tạo và cập nhật Product nhưng không được xóa Product hoặc xem danh sách Users.
 - `Admin` có toàn quyền quản lý Product và được xem danh sách Users.
 - Đăng ký công khai luôn tạo role `User`, không cho client tự chọn `Staff` hoặc `Admin`.
+
+---
+
+## Ghi chú sửa lỗi refresh token, logout và chống dùng lại token revoke
+
+Các lỗi đã sửa để `POST /api/auth/refresh` và `POST /api/auth/logout` chạy được:
+
+1. `AuthService` đã inject thêm `IRefreshTokenRepository`, vì service cần đọc, tạo và cập nhật refresh token trong database.
+2. `LoginAsync` không còn chỉ `user.RefreshTokens.Add(...)`; service gọi repository để lưu refresh token thật sự xuống bảng `RefreshTokens`.
+3. `RefreshTokenAsync` trả đúng kiểu `AuthResponseDto?`, vì endpoint refresh phải trả access token mới, refresh token mới và thông tin user.
+4. Refresh token cũ được revoke bằng `RevokedAt` và được cập nhật xuống database.
+5. `ReplacedByTokenHash` lưu hash của refresh token mới, không lưu lại hash của token cũ.
+6. Refresh token mới được lưu vào database sau mỗi lần refresh. Đây là cơ chế rotation: một refresh token chỉ dùng một lần.
+7. Controller `POST /api/auth/refresh` dùng `[AllowAnonymous]` và nhận `RefreshRequestDto`, vì lúc refresh thì access token thường đã hết hạn nên không thể bắt `[Authorize]`.
+8. Tách hàm hash refresh token bằng SHA-256 để tránh lặp code và đảm bảo login/refresh/logout dùng cùng một cách hash.
+9. Bổ sung service `LogoutAsync` để revoke refresh token khi đăng xuất.
+10. Bổ sung controller action `Logout` cho endpoint `POST /api/auth/logout`.
+11. `RefreshTokenAsync` kiểm tra riêng `IsRevoked` và `IsExpired`, nên refresh token đã bị revoke bởi logout hoặc rotation đều không thể dùng lại.
 
 ---
 
@@ -411,6 +547,10 @@ Hệ thống sử dụng JWT Bearer Authentication và role claim để phân qu
 | 20 | DELETE Product chỉ Admin | PASS | User và Staff nhận 403 |
 | 21 | GET /api/users chỉ Admin | PASS | Không trả PasswordHash |
 | 22 | Bảng phân quyền trong README | PASS | Có ma trận Public, User, Staff và Admin |
+| 23 | Tạo RefreshToken entity | PASS | Có TokenHash, ExpiresAt, RevokedAt, UserId và quan hệ với User |
+| 24 | POST /api/auth/refresh | PASS | Dùng refresh token để cấp access token mới và xoay refresh token |
+| 25 | POST /api/auth/logout revoke token | PASS | Nhận refresh token và set RevokedAt để thu hồi token |
+| 26 | Không cho refresh token đã revoke dùng lại | PASS | RefreshTokenAsync trả 401 nếu token đã có RevokedAt hoặc đã hết hạn |
 
 ---
 
@@ -425,6 +565,10 @@ Hệ thống sử dụng JWT Bearer Authentication và role claim để phân qu
 - Không lưu plain password.
 - JWT access token được ký và có thời hạn.
 - Endpoint `/api/auth/me` được bảo vệ bằng JWT Bearer Authentication.
+- RefreshToken entity và cấu hình EF Core cho bảng RefreshTokens.
+- Endpoint `/api/auth/refresh` cấp access token mới và refresh token mới theo cơ chế rotation.
+- Endpoint `/api/auth/logout` revoke refresh token bằng cách cập nhật `RevokedAt`.
+- Refresh token đã revoke không thể dùng lại để refresh access token.
 
 ## Commit
 

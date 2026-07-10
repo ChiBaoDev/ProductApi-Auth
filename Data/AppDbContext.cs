@@ -47,6 +47,10 @@ public class AppDbContext : DbContext
             entity.Property(token => token.ReplacedByTokenHash)
                 .HasMaxLength(128);
 
+            entity.Ignore(token => token.IsExpired);
+            entity.Ignore(token => token.IsRevoked);
+            entity.Ignore(token => token.IsActive);
+
             entity.HasIndex(token => token.TokenHash)
                 .IsUnique();
 
