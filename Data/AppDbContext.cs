@@ -21,6 +21,9 @@ public class AppDbContext : DbContext
     // Bảng Users trong database
     public DbSet<User> Users { get; set; }
 
+    // Bảng RefreshTokens trong database
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -34,5 +37,25 @@ public class AppDbContext : DbContext
             .WithMany(x => x.Products)
             .HasForeignKey(x => x.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.Property(token => token.TokenHash)
+                .HasMaxLength(128)
+                .IsRequired();
+
+            entity.Property(token => token.ReplacedByTokenHash)
+                .HasMaxLength(128);
+
+            entity.HasIndex(token => token.TokenHash)
+                .IsUnique();
+
+            entity.HasIndex(token => new { token.UserId, token.ExpiresAt });
+
+            entity.HasOne(token => token.User)
+                .WithMany(user => user.RefreshTokens)
+                .HasForeignKey(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }
