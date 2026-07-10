@@ -367,6 +367,16 @@ Ví dụ cụ thể:
 4. Gọi `POST /api/auth/refresh` lại bằng A.
 5. Server kiểm tra A đã bị revoke nên trả `401 Unauthorized` và không cấp token mới.
 
+#### Lưu ý bảo mật cho logout và refresh token
+
+- Không lưu refresh token dạng thô trong database; project chỉ lưu `TokenHash`.
+- Không ghi refresh token, access token hoặc token hash vào log.
+- Khi logout phải revoke refresh token bằng `RevokedAt`, không chỉ xóa token ở phía client.
+- Refresh token đã có `RevokedAt` phải bị từ chối khi gọi `POST /api/auth/refresh` để tránh reuse token.
+- Access token nên có thời gian sống ngắn; refresh token có thời gian sống dài hơn nhưng phải revoke được.
+- Môi trường production nên gửi request qua HTTPS và lưu refresh token ở nơi an toàn, ưu tiên HttpOnly Secure SameSite cookie thay vì localStorage.
+- Nếu phát hiện refresh token cũ bị dùng lại sau khi đã revoke, có thể coi đây là dấu hiệu token bị lộ và nên yêu cầu user đăng nhập lại.
+
 ### Lấy thông tin người dùng từ token
 
 ```http
