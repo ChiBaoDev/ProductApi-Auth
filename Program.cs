@@ -41,21 +41,29 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection chưa được cấu hình. Hãy đặt bằng User Secrets hoặc biến môi trường.");
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseNpgsql(connectionString);
 });
 
 var jwtSection = builder.Configuration.GetSection(JwtSettings.SectionName);
 builder.Services.Configure<JwtSettings>(jwtSection);
 
 var jwtSettings = jwtSection.Get<JwtSettings>()
-    ?? throw new InvalidOperationException("Không tìm thấy cấu hình Jwt trong appsettings.json.");
+    ?? throw new InvalidOperationException(
+        "Không tìm thấy cấu hình Jwt. Hãy đặt bằng appsettings, User Secrets hoặc biến môi trường.");
 
 if (string.IsNullOrWhiteSpace(jwtSettings.Key) || jwtSettings.Key.Length < 32)
 {
-    throw new InvalidOperationException("Jwt:Key phải có ít nhất 32 ký tự.");
+    throw new InvalidOperationException(
+        "Jwt:Key phải có ít nhất 32 ký tự. Hãy cấu hình bằng User Secrets hoặc biến môi trường.");
 }
 
 builder.Services

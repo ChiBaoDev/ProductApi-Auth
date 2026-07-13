@@ -26,6 +26,7 @@ public class UsersController : ControllerBase
         {
             Id = user.Id,
             Username = user.Username,
+            FullName = user.FullName,
             Email = user.Email,
             Role = user.Role
         }).ToList();

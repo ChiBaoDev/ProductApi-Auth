@@ -28,6 +28,27 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.Property(user => user.Username)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(user => user.FullName)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(user => user.Email)
+                .HasMaxLength(256)
+                .IsRequired();
+
+            entity.HasIndex(user => user.Email)
+                .IsUnique();
+
+            entity.HasIndex(user => user.Username)
+                .IsUnique();
+        });
+
         modelBuilder.Entity<Product>()
             .HasIndex(x => new { x.Name, x.CategoryId })
             .IsUnique();

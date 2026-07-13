@@ -13,7 +13,7 @@
         "header": [],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"username\": \"bao\",\r\n  \"email\": \"bao@gmail.com\",\r\n  \"password\": \"123456\"\r\n}",
+          "raw": "{\r\n  \"username\": \"bao\",\r\n  \"fullName\": \"Bao Nguyen\",\r\n  \"email\": \"bao@gmail.com\",\r\n  \"password\": \"123456\"\r\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -27,20 +27,25 @@ public class AuthService
 
     public async Task<UserResponseDto> RegisterAsync(RegisterDto dto)
     {
-        if (await _userRepository.ExistsByEmailAsync(dto.Email))
+        var email = dto.Email.Trim();
+        var username = dto.Username.Trim();
+        var fullName = dto.FullName.Trim();
+
+        if (await _userRepository.ExistsByEmailAsync(email))
         {
-            throw new BadRequestException("Email đã tồn tại.");
+            throw new ConflictException("Email đã tồn tại.");
         }
 
-        if (await _userRepository.ExistsByUsernameAsync(dto.Username))
+        if (await _userRepository.ExistsByUsernameAsync(username))
         {
-            throw new BadRequestException("Username đã tồn tại.");
+            throw new ConflictException("Username đã tồn tại.");
         }
 
         var user = new User
         {
-            Email = dto.Email,
-            Username = dto.Username,
+            Email = email,
+            Username = username,
+            FullName = fullName,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -166,6 +171,7 @@ public class AuthService
             Id = user.Id,
             Email = user.Email,
             Username = user.Username,
+            FullName = user.FullName,
             Role = user.Role
         };
     }

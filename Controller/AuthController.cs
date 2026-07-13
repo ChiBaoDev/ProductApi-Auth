@@ -121,6 +121,7 @@ public class AuthController : ControllerBase
         {
             Id = userId,
             Username = User.FindFirstValue(ClaimTypes.Name) ?? string.Empty,
+            FullName = User.FindFirstValue(ClaimTypes.GivenName) ?? string.Empty,
             Email = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty,
             Role = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty
         };

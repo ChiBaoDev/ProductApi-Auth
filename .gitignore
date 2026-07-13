@@ -1,0 +1,43 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio / user-specific files
+.vs/
+*.user
+*.suo
+*.rsuser
+
+# Rider / VS Code local files
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
+
+# Logs
+*.log
+logs/
+
+# Test results and coverage
+TestResults/
+coverage/
+coverage.*
+
+# NuGet artifacts
+*.nupkg
+packages/
+
+# Local configuration and secrets
+appsettings.Local.json
+appsettings.*.Local.json
+*.local.json
+global.json
+.env
+.env.*
+!.env.example
+secrets.json
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -89,7 +89,7 @@ public class ProductsController : ControllerBase
         });
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{id}/restore")]
     public async Task<IActionResult> Restore(int id)
     {

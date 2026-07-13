@@ -63,7 +63,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{userUsername}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{userUsername}}\",\n  \"fullName\": \"{{userFullName}}\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -158,8 +158,9 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test(\"Response có username/email/role\", function () {",
+                  "pm.test(\"Response có username/fullName/email/role\", function () {",
                   "    pm.expect(response.data.username).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(response.data.fullName).to.be.a(\"string\").and.not.empty;",
                   "    pm.expect(response.data.email).to.be.a(\"string\").and.not.empty;",
                   "    pm.expect(response.data.role).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -446,7 +447,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{staffUsername}}\",\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{staffUsername}}\",\n  \"fullName\": \"{{staffFullName}}\",\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -493,7 +494,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"fullName\": \"{{adminFullName}}\",\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1199,6 +1200,11 @@
       "type": "string"
     },
     {
+      "key": "userFullName",
+      "value": "Bao User",
+      "type": "string"
+    },
+    {
       "key": "userEmail",
       "value": "bao_user@gmail.com",
       "type": "string"
@@ -1209,6 +1215,11 @@
       "type": "string"
     },
     {
+      "key": "staffFullName",
+      "value": "Bao Staff",
+      "type": "string"
+    },
+    {
       "key": "staffEmail",
       "value": "bao_staff@gmail.com",
       "type": "string"
@@ -1216,6 +1227,11 @@
     {
       "key": "adminUsername",
       "value": "bao_admin",
+      "type": "string"
+    },
+    {
+      "key": "adminFullName",
+      "value": "Bao Admin",
       "type": "string"
     },
     {

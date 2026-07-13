@@ -4,7 +4,8 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-     <CETCompat>false</CETCompat>
+    <UserSecretsId>basicapi-auth-7f8f3a6e-9c4f-4a7d-8d4e-91b4f9bbfc9d</UserSecretsId>
+    <CETCompat>false</CETCompat>
   </PropertyGroup>
 
   <ItemGroup>

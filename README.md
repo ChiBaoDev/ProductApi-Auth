@@ -69,7 +69,8 @@ User entity hiện có các trường:
 | Trường | Kiểu dữ liệu | Mô tả |
 | --- | --- | --- |
 | `Id` | `int` | Khóa chính |
-| `Username` | `string` | Tên đăng nhập, đang được sử dụng thay cho `FullName` trong phiên bản hiện tại |
+| `Username` | `string` | Tên đăng nhập, dùng cho đăng nhập và kiểm tra trùng |
+| `FullName` | `string` | Họ tên đầy đủ của người dùng |
 | `Email` | `string` | Email người dùng |
 | `PasswordHash` | `string` | Mật khẩu sau khi hash |
 | `Role` | `string` | Vai trò người dùng, mặc định là `User` |
@@ -77,9 +78,9 @@ User entity hiện có các trường:
 | `UpdatedAt` | `DateTime` | Thời điểm cập nhật gần nhất |
 | `RefreshTokens` | `ICollection<RefreshToken>` | Danh sách refresh token thuộc về user |
 
-### Lưu ý so với đề bài
+### Ràng buộc dữ liệu User
 
-Đề bài yêu cầu trường `FullName`. Project hiện đang sử dụng `Username` để phục vụ đăng nhập và kiểm tra trùng tên. Nếu cần bám sát tuyệt đối cấu trúc đề bài, có thể bổ sung `FullName` ở ngày tiếp theo và vẫn giữ `Username` làm thông tin đăng nhập.
+Database có unique index cho `Email` và `Username` để chặn dữ liệu trùng ở tầng database, ngoài phần kiểm tra nghiệp vụ trong service. `FullName` là thông tin bắt buộc để bám sát yêu cầu thông tin người dùng đầy đủ.
 
 ### RefreshToken entity
 
@@ -107,7 +108,7 @@ Quan hệ dữ liệu hiện tại:
 User 1 -- n RefreshToken
 ```
 
-`AppDbContext` đã có `DbSet<RefreshToken>`, unique index cho `TokenHash`, index theo `UserId` và `ExpiresAt`, đồng thời cấu hình cascade delete khi user bị xóa.
+`AppDbContext` đã có `DbSet<RefreshToken>`, unique index cho `TokenHash`, index theo `UserId` và `ExpiresAt`, đồng thời cấu hình cascade delete khi user bị xóa. `AppDbContext` cũng cấu hình unique index cho `Users.Email` và `Users.Username`.
 
 Project đã có migration `AddRefreshToken` để sinh bảng `RefreshTokens`. Sau khi clone hoặc đổi database mới, cần chạy `dotnet ef database update --project .\BasicAPI\BasicAPI.csproj` để áp dụng migration vào PostgreSQL.
 
@@ -122,6 +123,7 @@ Dữ liệu đầu vào khi đăng ký:
 ```json
 {
   "username": "bao",
+  "fullName": "Bao Nguyen",
   "password": "123456",
   "email": "bao@example.com"
 }
@@ -129,11 +131,11 @@ Dữ liệu đầu vào khi đăng ký:
 
 Validation:
 
-- `Username` bắt buộc nhập.
+- `Username` bắt buộc nhập và tối đa 100 ký tự.
+- `FullName` bắt buộc nhập và tối đa 200 ký tự.
 - `Password` bắt buộc nhập.
 - `Password` có tối thiểu 6 ký tự.
-- `Email` bắt buộc nhập.
-- `Email` phải đúng định dạng.
+- `Email` bắt buộc nhập, đúng định dạng và tối đa 256 ký tự.
 
 ### LoginDto
 
@@ -164,7 +166,7 @@ Phản hồi đăng nhập và refresh token gồm:
 
 `UserResponseDto` không chứa `PasswordHash`, vì vậy hash mật khẩu không bị trả về qua API.
 
-JWT chứa các claims chính: user id, username, email, role và JWT id. API đăng ký chỉ trả thông tin user; token chỉ được cấp sau khi đăng nhập thành công.
+JWT chứa các claims chính: user id, username, full name, email, role và JWT id. API đăng ký chỉ trả thông tin user; token chỉ được cấp sau khi đăng nhập thành công.
 
 ---
 
@@ -201,7 +203,7 @@ Project sử dụng `PasswordHasher<User>` của ASP.NET Core Identity.
 
 Trước khi tạo tài khoản, service gọi repository để kiểm tra email đã tồn tại hay chưa.
 
-Nếu email đã tồn tại, API trả lỗi `400 Bad Request` với thông báo:
+Nếu email đã tồn tại, API trả lỗi `409 Conflict` với thông báo:
 
 ```text
 Email đã tồn tại.
@@ -211,7 +213,7 @@ Email đã tồn tại.
 
 Project bổ sung kiểm tra username để tránh hai tài khoản dùng cùng một tên đăng nhập.
 
-Nếu username đã tồn tại, API trả lỗi `400 Bad Request` với thông báo:
+Nếu username đã tồn tại, API trả lỗi `409 Conflict` với thông báo:
 
 ```text
 Username đã tồn tại.
@@ -239,6 +241,7 @@ Request body:
 ```json
 {
   "username": "bao",
+  "fullName": "Bao Nguyen",
   "password": "123456",
   "email": "bao@example.com"
 }
@@ -288,6 +291,7 @@ Response mẫu:
     "user": {
       "id": 1,
       "username": "bao",
+      "fullName": "Bao Nguyen",
       "email": "bao@example.com",
       "role": "User"
     }
@@ -395,39 +399,31 @@ Thông tin user được đọc trực tiếp từ claims trong token, không c�
 
 ---
 
-## Cấu hình cơ sở dữ liệu
+## Cấu hình cơ sở dữ liệu và JWT secret
 
-Cập nhật connection string PostgreSQL trong `appsettings.json`:
+Không commit connection string PostgreSQL hoặc JWT key thật vào `appsettings.json`. File `appsettings.json` chỉ giữ cấu trúc cấu hình rỗng/mặc định để public repo an toàn.
 
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=BasicApiDb;Username=postgres;Password=your_password"
-  }
-}
+### Development: dùng User Secrets
+
+Chạy trong thư mục `BasicAPI`:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=BasicApiDb;Username=postgres;Password=your_password"
+dotnet user-secrets set "Jwt:Key" "your-secret-key-at-least-32-characters"
 ```
 
-Cấu hình JWT trong `appsettings.json`:
+`Jwt:Key` phải có ít nhất 32 ký tự. `Jwt:Issuer`, `Jwt:Audience`, `Jwt:ExpireMinutes` và `Jwt:RefreshTokenExpireDays` không phải secret nên có thể giữ trong `appsettings.json`.
 
-```json
-{
-  "Jwt": {
-    "Key": "your-secret-key-at-least-32-characters",
-    "Issuer": "BasicAPI",
-    "Audience": "BasicAPI.Client",
-    "ExpireMinutes": 60,
-    "RefreshTokenExpireDays": 7
-  }
-}
+### Production/CI: dùng biến môi trường
+
+Ví dụ PowerShell:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=BasicApiDb;Username=postgres;Password=your_password"
+$env:Jwt__Key="your-secret-key-at-least-32-characters"
 ```
 
-- `Key`: khóa bí mật dùng ký và kiểm tra chữ ký token; phải có ít nhất 32 ký tự.
-- `Issuer`: hệ thống phát hành token.
-- `Audience`: client được phép sử dụng token.
-- `ExpireMinutes`: thời gian sống của access token.
-- `RefreshTokenExpireDays`: thời gian sống của refresh token.
-
-Không nên commit mật khẩu database hoặc JWT key thật lên repository công khai. Với môi trường thực tế, nên sử dụng User Secrets hoặc biến môi trường.
+Lưu ý: nếu secret đã từng bị commit lên repository công khai, hãy đổi mật khẩu database/JWT key và cân nhắc xóa secret khỏi lịch sử Git trước khi public repo.
 
 ---
 
@@ -494,7 +490,7 @@ Hệ thống sử dụng JWT Bearer Authentication và role claim để phân qu
 | `POST /api/products` | `401 Unauthorized` | `403 Forbidden` | Cho phép | Cho phép |
 | `PUT /api/products/{id}` | `401 Unauthorized` | `403 Forbidden` | Cho phép | Cho phép |
 | `DELETE /api/products/{id}` | `401 Unauthorized` | `403 Forbidden` | `403 Forbidden` | Cho phép |
-| `PATCH /api/products/{id}/restore` | `401 Unauthorized` | Cho phép | Cho phép | Cho phép |
+| `PATCH /api/products/{id}/restore` | `401 Unauthorized` | `403 Forbidden` | `403 Forbidden` | Cho phép |
 | `GET /api/users` | `401 Unauthorized` | `403 Forbidden` | `403 Forbidden` | Cho phép |
 
 ### Ý nghĩa trạng thái phân quyền
@@ -508,7 +504,7 @@ Hệ thống sử dụng JWT Bearer Authentication và role claim để phân qu
 - Khách chưa đăng nhập được xem danh sách và chi tiết Product.
 - `User` là người dùng thông thường, không được tạo, sửa hoặc xóa Product.
 - `Staff` được tạo và cập nhật Product nhưng không được xóa Product hoặc xem danh sách Users.
-- `Admin` có toàn quyền quản lý Product và được xem danh sách Users.
+- `Admin` có toàn quyền quản lý Product, bao gồm khôi phục Product đã xóa mềm, và được xem danh sách Users.
 - Đăng ký công khai luôn tạo role `User`, không cho client tự chọn `Staff` hoặc `Admin`.
 
 ---
@@ -535,15 +531,15 @@ Các lỗi đã sửa để `POST /api/auth/refresh` và `POST /api/auth/logout`
 
 | # | Hạng mục | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
-| 1 | Tạo User entity | PASS | Có Id, Username, Email, PasswordHash, Role, CreatedAt và UpdatedAt |
-| 2 | Có trường FullName đúng theo đề bài | TODO | Hiện project đang sử dụng Username; có thể bổ sung FullName để bám sát tuyệt đối đề bài |
+| 1 | Tạo User entity | PASS | Có Id, Username, FullName, Email, PasswordHash, Role, CreatedAt và UpdatedAt |
+| 2 | Có trường FullName đúng theo đề bài | PASS | Đã bổ sung FullName vào User, RegisterDto, UserResponseDto và JWT claim |
 | 3 | Tạo RegisterDto | PASS | Có validation bắt buộc, email và mật khẩu |
 | 4 | Tạo LoginDto | PASS | Có validation username và mật khẩu |
 | 5 | Tạo AuthResponseDto | PASS | Trả accessToken, expiresAt và thông tin user an toàn |
 | 6 | Hash password | PASS | Sử dụng `PasswordHasher<User>` |
 | 7 | Không lưu plain password | PASS | Database chỉ lưu PasswordHash |
-| 8 | Chặn email trùng | PASS | Kiểm tra trước khi tạo user |
-| 9 | Chặn username trùng | PASS | Kiểm tra trước khi tạo user |
+| 8 | Chặn email trùng | PASS | Kiểm tra trước khi tạo user và có unique index ở database |
+| 9 | Chặn username trùng | PASS | Kiểm tra trước khi tạo user và có unique index ở database |
 | 10 | Password tối thiểu 6 ký tự | PASS | Sử dụng `MinLength(6)` |
 | 11 | User migration chạy được | PASS | Có migration `AddUser` |
 | 12 | Project build thành công | PASS | Không còn lỗi biên dịch của chức năng Auth Day 03 |
@@ -566,11 +562,11 @@ Các lỗi đã sửa để `POST /api/auth/refresh` và `POST /api/auth/logout`
 
 ## Sản phẩm nộp cuối ngày
 
-- User entity và User migration.
+- User entity có FullName và User migration.
 - `RegisterDto`, `LoginDto`, `AuthResponseDto`, `UserResponseDto`.
 - API đăng ký, đăng nhập và lấy thông tin user hiện tại.
 - Hash và verify password bằng `PasswordHasher<User>`.
-- Chặn email và username trùng.
+- Chặn email và username trùng bằng service và unique index ở database.
 - Validate password tối thiểu 6 ký tự.
 - Không lưu plain password.
 - JWT access token được ký và có thời hạn.
